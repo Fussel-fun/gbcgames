@@ -208,7 +208,7 @@ int keys = joypad();
 		velocityY = 0;
 	}	
 
-	if ((keys & J_A) || (keys & J_B) || (keys & J_RIGHT) &&(BullActive == false))
+	if ((keys & J_B) &&(BullActive == false))
 		{
 			BulletPosH = PlayerPosH;
 			BulletPosW = PlayerPosW +8;
