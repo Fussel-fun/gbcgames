@@ -34,23 +34,24 @@ int BulletTile = 1;
 int PlayerPosH = 60; 
 int PlayerPosW = 20;
 int PlayerSize = 8;
+int PlayerSpeedMult = 2;
 int velocityY = 0;
 
 // Var For Bullet
 int BulletPosH = 0;
 int BulletPosW = 0;
-int BulletSpeed = 1;
+int BulletSpeed = 15;
 int BulletSize = 8;
 bool BullActive = false;
 //Vars For EnemyPos
-#define EnemSpawnCount 5
+#define EnemSpawnCount 8
 
-int EnemPosH[EnemSpawnCount] = {10,20,35,50,100};
-int EnemPosW[EnemSpawnCount] = {160,150,150,150,150};
+int EnemPosH[EnemSpawnCount] = {0};
+int EnemPosW[EnemSpawnCount] = {0};
 int EnemSize = 8;
 
 // Var For Enem Movement
-int EnemSpeed = 1;
+int EnemSpeed = 2;
 
 // Var For Spaws 
 int MaxSpawnPosH = 100;
@@ -64,6 +65,7 @@ void MoveEnem(void);
 void GetSpawn(void);
 void CheckColl(void);
 void PlayerInput(void);
+void Shoot(void);
 
 void main (void)
 {
@@ -77,22 +79,10 @@ void main (void)
 	{
 	CheckColl();
 	MoveEnem();
-	if(BullActive == true)
-	{
-		BulletPosW += BulletSpeed;
-		if (BulletPosW >= 150)
-		{
-			BulletPosW = 0;
-			BulletSpeed = 0;
-			BullActive = false;
-		}
-	}
-	
 	move_sprite(PlayerTile, PlayerPosW, PlayerPosH);
-	move_sprite(BulletTile, BulletPosW, BulletPosH);
 	PlayerInput();
-	PlayerPosH += velocityY;
-	vsync();
+	Shoot();
+	PlayerPosH += velocityY * PlayerSpeedMult;
 	wait_vbl_done();
 	}
 }
@@ -220,7 +210,6 @@ int keys = joypad();
 
 	if ((keys & J_A) || (keys & J_B) || (keys & J_RIGHT) &&(BullActive == false))
 		{
-			BulletSpeed = 1;
 			BulletPosH = PlayerPosH;
 			BulletPosW = PlayerPosW +8;
 			BullActive = true;
@@ -228,4 +217,16 @@ int keys = joypad();
 }
 
 
-
+void Shoot(void)
+{
+	if(BullActive == true)
+	{
+		BulletPosW += BulletSpeed;
+		move_sprite(BulletTile, BulletPosW, BulletPosH);
+		if (BulletPosW >= 160)
+		{
+			BulletPosW = 0;
+			BullActive = false;
+		}
+	}
+}
