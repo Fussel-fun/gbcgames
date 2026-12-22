@@ -8,6 +8,7 @@
 
 
 #define EnemSpawnCount 4
+#define MaxEnemyCount 10
 
 unsigned char Testing[] =
 {
@@ -42,7 +43,7 @@ int BulletTile = 1;
 
 int TestingTile = 2;
 
-int TileAmount = 4 + EnemSpawnCount;
+int TileAmount = 4 ;
 // Var Vor PlayerPos
 int PlayerPosH = 60; 
 int PlayerPosW = 20;
@@ -58,16 +59,16 @@ int BulletSize = 8;
 bool BullActive = false;
 //Vars For EnemyPos
 
-// Var For Testing 
+
 int TestingPosH = 0;
 int TestingPosW = 0;
 int TestingSize = 8;
 
-
-int EnemPosH[EnemSpawnCount] = {0};
-int EnemPosW[EnemSpawnCount] = {0};
+// Var For Testing 
+int EnemPosH[MaxEnemyCount] = {0};
+int EnemPosW[MaxEnemyCount] = {0};
 int EnemSize = 8;
-
+int EnemyCount = 0;
 // Var For Enem Movement
 int EnemSpeed = 2;
 
@@ -103,6 +104,8 @@ void main (void)
 DISPLAY_ON;
 SHOW_SPRITES;
 init_scene();
+EnemyCount = EnemSpawnCount;
+TileAmount += EnemyCount;
 // Level One 
 while(1)
 {
@@ -139,35 +142,21 @@ move_sprite(BulletTile, 0, 0);
 move_sprite(TestingTile , TestingPosW, TestingPosH);
 move_sprite(PlayerTile, PlayerPosW, PlayerPosH);
 // Set Data For 4 enemys 
-for(int i = TileLocation; i <= EnemSpawnCount; i++)
+for(int i = TileLocation; i <= MaxEnemyCount; i++)
 {
 set_sprite_data(i, 1, Enemy);
 set_sprite_tile(i, i);
 }
-// Move Enemy Sprite
-int EnemCount = 0;
-int EnemPos[EnemSpawnCount];
-for(int i = TileLocation; i <= EnemSpawnCount; i++)
-{
-EnemPos[EnemCount] = EnemPosH[EnemCount];
-move_sprite(i, EnemPosW[EnemCount] , EnemPos[EnemCount]);
-EnemPos[EnemCount] += EnemSize;
-EnemPos[EnemCount] = EnemPosH[EnemCount];
-}
-
 }
 
 void MoveEnem(void)
 {
-int EnemCount = 0;
-int EnemPos[EnemSpawnCount] = {0};
-for(int i = TileLocation; i <= EnemSpawnCount; i++)
+int EnemCounting = 0;
+for(int i = TileLocation; i <= EnemyCount; i++)
 {
-// move Enemy From Right To left 
-EnemPos[EnemCount] = EnemPosH[EnemCount];
-EnemPosW[EnemCount] -= EnemSpeed;
-move_sprite(i, EnemPosW[EnemCount], EnemPos[EnemCount]);
-EnemCount++;
+EnemPosW[EnemCounting] -= EnemSpeed;
+move_sprite(i, EnemPosW[EnemCounting], EnemPosH[EnemCounting]);
+EnemCounting++;
 }
 GetSpawn();
 }
@@ -176,7 +165,7 @@ GetSpawn();
 void GetSpawn(void)
 {
 
-for(int Enems = 0;Enems <= EnemSpawnCount; Enems++)
+for(int Enems = 0;Enems <= MaxEnemyCount; Enems++)
 {
 if (EnemPosW[Enems] <=0)
 {
@@ -190,7 +179,7 @@ EnemPosW[Enems] = rand() % (MaxSpawnPosW + MinSpawnPosW + 1) + MinSpawnPosW;
 
 void CheckColl(void)
 {
-for(int Enem = 0; Enem <= EnemSpawnCount; Enem++)
+for(int Enem = 0; Enem <= MaxEnemyCount; Enem++)
 {
 if (PlayerPosW < EnemPosW[Enem] + EnemSize &&
  PlayerPosW + PlayerSize > EnemPosW[Enem] &&
@@ -214,6 +203,11 @@ if (BullActive == true && BulletPosW <= EnemPosW[Enem] + EnemSize &&
  BulletPosW = 0;
  EnemPosH[Enem] = (rand() % (MaxSpawnPosH - MinSpawnPosH + 1)) + MinSpawnPosH;
  EnemPosW[Enem] = (rand() % (MaxSpawnPosW - MinSpawnPosW + 1)) + MinSpawnPosW;
+ if(EnemyCount < MaxEnemyCount)
+ {
+ 	 EnemyCount++;
+ }
+
  hit++;
  hitcounter++;
 }
@@ -263,8 +257,10 @@ BullActive = false;
 
 void clearscene (void)
 {
-	for(int i = 0; i <= TileAmount; i++)
+	for(int i = 0; i <= MaxEnemyCount; i++)
 	{
+		EnemPosH[i] = 0;
+		EnemPosW[i]	= 0;	
 		move_sprite(i, 0, 0);
 	}
 }
@@ -282,6 +278,8 @@ int GameOver (void)
 int keys = joypad();
 clearscene();
 hit = 000;
+hitcounter = 0;
+EnemyCount = EnemSpawnCount;
 gotoxy(5,10);
 printf("Game Over\nPress A To Restart");
 if(keys & J_A)
