@@ -5,7 +5,30 @@
 #include <stdlib.h>
 #include <time.h>
 #include <stdbool.h>
+#include <gb/cgb.h>
 
+// Palette 0 für den Spieler (Farbe 0 = transparent)
+const palette_color_t PlayerPalette[] = {
+    0,                  // Index 0: Transparent
+    RGB_YELLOW,          // Index 1
+    RGB_BLUE,           // Index 2
+    RGB_DARKBLUE        // Index 3
+};
+
+const palette_color_t EnemyPalette[] = {
+	0,
+	RGB(11,0,11), 
+	RGB_DARKBLUE,
+	RGB(0,0,20)
+};
+
+// Define BG Pallet
+const palette_color_t Bkgpalette[] = {
+	RGB (0, 0, 6),     // Index 0 BG COLOR (NightBlue )
+	RGB_LIGHTGRAY, // Index 1 AA / Schatten
+	RGB_DARKGRAY,  // Index 2 SCHATTEN 
+	RGB_WHITE      // Index 3 TEXTCOLOR
+};
 
 #define EnemSpawnCount 4
 #define MaxEnemyCount 15
@@ -179,6 +202,14 @@ void main (void)
 
 void init_scene(void)
 {
+	// Set Pallet 
+	// 1. Paletten in den GBC-Speicher laden
+	set_sprite_palette(0, 1, PlayerPalette); // Palette 0 setzen
+	set_sprite_prop(PlayerTile, 0);          // nutzt Palette 0
+	//Set Enmy Tiles 
+	set_sprite_palette(1, 1, EnemyPalette);
+	// Set BG Tile 
+	set_bkg_palette(0, 1,Bkgpalette);
 	// Set Sprite data 
 	set_sprite_data(PlayerTile,1, player);	
 	set_sprite_tile(PlayerTile, PlayerTile);
@@ -201,6 +232,7 @@ void init_scene(void)
 		{
 		set_sprite_data(i, 1, Enemy);
 		set_sprite_tile(i, i);
+		set_sprite_prop(i, 1);
 		}
 		InvinceCDown = CollectCooldown;
 		BombCDown = CollectCooldown % 2;
@@ -373,8 +405,12 @@ int GameOver(void)
 	hit = 000;
 	hitcounter = 0;
 	EnemyCount = EnemSpawnCount;
+	CollectedInvince = false;
+	CollectedBomb = false;
 	gotoxy(6,10);
 	printf("Game Over\n Press A To Restart");
+	gotoxy(1,2);
+	printf("        ");
 		if(keys & J_A)
 		{
 			gotoxy(5,10);
