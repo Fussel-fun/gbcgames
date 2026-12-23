@@ -118,14 +118,25 @@ void Shoot(void);
 void clearscene (void);
 int GameOver (void);
 void SpeedUplvlone(void);
+//POWERUP
 void GetSpawnInvince (void);
 void Collection(void);
-
+//SFX
+void play_explosion(void);
+void play_death(void);
+void play_collect(void);
+void play_pew(void);
 
 void main (void)
 {
 	DISPLAY_ON;
 	SHOW_SPRITES;
+	// This enables Sound
+	// these registers must be in this specific order!
+	NR52_REG = 0x80; // is 1000 0000 in binary and turns on sound
+	NR51_REG = 0xFF; // is 1111 1111 in binary, select which chanels we want to use in this case all of them. One bit for the L one bit for the R of all four channels
+	NR50_REG = 0x77; // sets the volume for both left and right channel just set to max 0x77
+
 	init_scene();
 	EnemyCount = EnemSpawnCount;
 	TileAmount += EnemyCount;
@@ -211,6 +222,7 @@ void CheckColl(void)
             PlayerPosH < EnemPosH[i] + EnemSize &&
             PlayerPosH + PlayerSize > EnemPosH[i] && CollectedInvince == false)
         {
+        	play_death();
             while (GameOver() != 1)
             {
                 EnemSpeed = 2;
@@ -228,6 +240,7 @@ void CheckColl(void)
             BulletPosH < EnemPosH[i] + EnemSize &&
             BulletPosH + BulletSize > EnemPosH[i])
         {
+			play_explosion();
             BullActive = false;
             BulletPosW = 0;
             move_sprite(BulletTile, 0, 0); // Bullet sofort vom Bildschirm nehmen
@@ -235,12 +248,12 @@ void CheckColl(void)
             EnemPosH[i] = (rand() % (MaxSpawnPosH - MinSpawnPosH + 1)) + MinSpawnPosH;
             EnemPosW[i] = (rand() % (MaxSpawnPosW - MinSpawnPosW + 1)) + MinSpawnPosW;
             move_sprite(TileLocation + i, EnemPosW[i], EnemPosH[i]);
-
+			
             hit++;
             hitcounter++;
         }
         // If Collect Invince
-        if (PlayerPosW < InvincePosW + EnemSize &&
+        if (!CollectedInvince && PlayerPosW < InvincePosW + EnemSize &&
                     PlayerPosW + PlayerSize > InvincePosW &&
                     PlayerPosH < InvincePosH + EnemSize &&
                     PlayerPosH + PlayerSize > InvincePosH)
@@ -249,6 +262,7 @@ void CheckColl(void)
                     	move_sprite(InvinceTile , InvincePosW, InvincePosH);
 						InvinceCDown = CollectCooldown;
 						CollectedInvince = true;
+						play_collect();
                     }
     }
 }
@@ -275,6 +289,7 @@ if ((keys & J_B) &&(BullActive == false))
 	BulletPosH = PlayerPosH;
 	BulletPosW = PlayerPosW;
 	BullActive = true;
+	play_pew();
 }
 }
 
@@ -392,4 +407,40 @@ void GetSpawnInvince(void)
 {
 	InvincePosH = (rand() % (MaxSpawnPosH - MinSpawnPosH + 1)) + MinSpawnPosH;
 	InvincePosW = (rand() % (MaxSpawnPosW - MinSpawnPosW + 1)) + MinSpawnPosW;
+}
+
+
+// SFX
+
+void play_explosion(void) {
+    NR41_REG = 0x3F; // Sound-Länge (0x00 bis 0x3F, irrelevant wenn Bit 6 in NR44 = 0)
+    NR42_REG = 0x56; // Start-Lautstärke max (F), klingt langsam aus (7)
+    NR43_REG = 0x32; // Rausch-Frequenz und Klangfarbe (tiefes Rauschen)
+    NR44_REG = 0x80; // Bit 7 = 1 startet den Sound (Trigger), Bit 6 = 0 (spielt bis leise)
+}
+
+void play_pew(void) {
+	NR10_REG = 0x3B;
+ 	NR11_REG = 0x80;
+ 	NR12_REG = 0xF4;
+ 	NR13_REG = 0x00;
+ 	NR14_REG = 0x87;
+}
+
+
+void play_death(void){
+	NR10_REG = 0x1E;
+	NR11_REG = 0x10;
+	NR12_REG = 0xF3;
+	NR13_REG = 0x00;
+	NR14_REG = 0x87;
+}
+
+void play_collect(void)
+{
+	NR10_REG=0X3B;
+	NR11_REG=0X80;
+	NR12_REG=0XF3;
+	NR13_REG=0X35;
+	NR14_REG=0X87;
 }
