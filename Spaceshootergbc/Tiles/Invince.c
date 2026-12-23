@@ -1,8 +1,8 @@
 /*
 
- EXPORT.H
+ EXPORT.C
 
- Include File.
+ Tile Source File.
 
  Info:
   Form                 : All tiles as one unit.
@@ -13,8 +13,8 @@
   Tiles                : 0 to 0
 
   Palette colors       : None.
-  SGB Palette          : None.
-  CGB Palette          : None.
+  SGB Palette          : Constant per entry.
+  CGB Palette          : 1 Byte per entry.
 
   Convert to metatiles : No.
 
@@ -22,10 +22,16 @@
 
 */
 
-
-/* Bank of tiles. */
-#define BulletBank 0
+/* CGBpalette entries. */
+unsigned char TileLabelCGB[] =
+{
+  0x00
+};
 /* Start of tile array. */
-extern unsigned char Bullet[];
+unsigned char Invince[] =
+{
+  0x3C,0x3C,0x76,0x4A,0xC3,0xBD,0xA5,0xDB,
+  0xD9,0xA7,0xC3,0xBD,0x66,0x5A,0x3C,0x3C
+};
 
-/* End of EXPORT.H */
+/* End of EXPORT.C */

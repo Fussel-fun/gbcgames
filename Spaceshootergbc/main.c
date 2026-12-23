@@ -8,7 +8,7 @@
 
 
 #define EnemSpawnCount 4
-#define MaxEnemyCount 10
+#define MaxEnemyCount 15
 
 unsigned char Testing[] =
 {
@@ -34,16 +34,31 @@ unsigned char Bullet[] =
  0x00,0x00,0x20,0x60,0x50,0x30,0x7F,0xCF,
  0x7F,0xCF,0x50,0x30,0x20,0x60,0x00,0x00
 };
-// Var For TileLoops
-int TileLocation = 3;
 
-int PlayerTile = 0;
+unsigned char Invince[] =
+{
+  0x3C,0x3C,0x76,0x4A,0xC3,0xBD,0xA5,0xDB,
+  0xD9,0xA7,0xC3,0xBD,0x66,0x5A,0x3C,0x3C
+};
+
+unsigned char InvinceFX[] =
+{
+  0xF7,0x00,0x89,0x00,0x42,0x00,0x81,0x00,
+  0x81,0x00,0x83,0x00,0xA1,0x00,0xDF,0x00
+};
+// Var For TileLoops
+int TileLocation = 4;
+
+int PlayerTile = 21;
 
 int BulletTile = 1;
 
+int InvinceTile = 3;
+int InvinceEffectTile = 0;
+
 int TestingTile = 2;
 
-int TileAmount = 4 ;
+int TileAmount = 6;
 // Var Vor PlayerPos
 int PlayerPosH = 60; 
 int PlayerPosW = 20;
@@ -73,19 +88,26 @@ int EnemyCount = 0;
 int EnemSpeed = 2;
 
 // Var For Spaws 
-int MaxSpawnPosH = 100;
+int MaxSpawnPosH = 152;
 int MinSpawnPosH = 16;
 int MaxSpawnPosW = 180;
-int MinSpawnPosW = 160;
+int MinSpawnPosW = 168;
 
 // Var For Score
 int hit = 000;
 int hitcounter = 0;
 
 
-// Var input
+// Var Collect
+int CollectCooldown = 760;  // Per Frame
+int InvincePosW = 160;
+int InvincePosH = 0;
+int InvinceFXPosW = 0;
+int InvinceFXPosH = 0;
+int InvinceCool = 300;
 
-
+bool CollectedInvince = false;
+int InvinceCDown = 0;
 //Helper 
 void init_scene(void);
 void MoveEnem(void);
@@ -96,34 +118,34 @@ void Shoot(void);
 void clearscene (void);
 int GameOver (void);
 void SpeedUplvlone(void);
-
+void GetSpawnInvince (void);
+void Collection(void);
 
 
 void main (void)
 {
-DISPLAY_ON;
-SHOW_SPRITES;
-init_scene();
-EnemyCount = EnemSpawnCount;
-TileAmount += EnemyCount;
-// Level One 
-while(1)
-{
-MoveEnem();
-move_sprite(PlayerTile, PlayerPosW, PlayerPosH);
-PlayerInput();
-Shoot();
-PlayerPosH += velocityY * PlayerSpeedMult;
-// Check Speed of Enemy
-SpeedUplvlone();
-CheckColl();
-// Print Scores
-gotoxy(0,0);
-printf("Hits: %d", hit);
-
-
-wait_vbl_done();
-}
+	DISPLAY_ON;
+	SHOW_SPRITES;
+	init_scene();
+	EnemyCount = EnemSpawnCount;
+	TileAmount += EnemyCount;
+	// Level One 
+	while(1)
+	{
+		PlayerPosH += velocityY * PlayerSpeedMult;
+		MoveEnem();
+		move_sprite(PlayerTile, PlayerPosW, PlayerPosH);
+		PlayerInput();
+		Shoot();
+		// Check Speed of Enemy
+		SpeedUplvlone();
+		Collection();
+		CheckColl();
+		// Print Scores
+		gotoxy(1,1);
+		printf("Hits: %d", hit);
+		wait_vbl_done();
+		}	
 }
 
 
@@ -131,87 +153,104 @@ wait_vbl_done();
 
 void init_scene(void)
 {
-// Set Sprite data 
-set_sprite_data(PlayerTile,1, player);
-set_sprite_tile(PlayerTile, PlayerTile);
-set_sprite_data(BulletTile, 1, Bullet);
-set_sprite_tile(BulletTile, BulletTile);
-set_sprite_data(TestingTile, 1, Testing);
-set_sprite_tile(TestingTile, TestingTile);
-move_sprite(BulletTile, 0, 0);
-move_sprite(TestingTile , TestingPosW, TestingPosH);
-move_sprite(PlayerTile, PlayerPosW, PlayerPosH);
-// Set Data For 4 enemys 
-for(int i = TileLocation; i <= MaxEnemyCount; i++)
-{
-set_sprite_data(i, 1, Enemy);
-set_sprite_tile(i, i);
-}
-}
+	// Set Sprite data 
+	set_sprite_data(PlayerTile,1, player);	
+	set_sprite_tile(PlayerTile, PlayerTile);
+	set_sprite_data(BulletTile, 1, Bullet);
+	set_sprite_tile(BulletTile, BulletTile);
+	set_sprite_data(TestingTile, 1, Testing);	
+	set_sprite_tile(TestingTile, TestingTile);
+	set_sprite_data(InvinceTile, 1, Invince);	// To Be Changed When Tile Desinged 
+	set_sprite_tile(InvinceTile, InvinceTile);
+	set_sprite_data(InvinceEffectTile, 1, InvinceFX);	// To Be Changed When Tile Desinged 
+	set_sprite_tile(InvinceEffectTile, InvinceEffectTile);
+	move_sprite(BulletTile, 0, 0);
+	move_sprite(TestingTile , TestingPosW, TestingPosH);
+	move_sprite(PlayerTile, PlayerPosW, PlayerPosH);
+	// Set Data For 4 enemys 
+	for(int i = TileLocation; i <= MaxEnemyCount; i++)
+		{
+		set_sprite_data(i, 1, Enemy);
+		set_sprite_tile(i, i);
+		}
+		InvinceCDown = CollectCooldown;
+		GetSpawnInvince();
+	}
 
 void MoveEnem(void)
 {
-int EnemCounting = 0;
-for(int i = TileLocation; i <= EnemyCount; i++)
-{
-EnemPosW[EnemCounting] -= EnemSpeed;
-move_sprite(i, EnemPosW[EnemCounting], EnemPosH[EnemCounting]);
-EnemCounting++;
-}
-GetSpawn();
+    for(int i = 0; i < EnemyCount; i++)
+    {
+        EnemPosW[i] -= EnemSpeed;
+        move_sprite(TileLocation + i, EnemPosW[i], EnemPosH[i]);
+    }
+    GetSpawn();
 }
 
 
 void GetSpawn(void)
 {
-
-for(int Enems = 0;Enems <= MaxEnemyCount; Enems++)
-{
-if (EnemPosW[Enems] <=0)
-{
-EnemPosH[Enems]= rand() % (MaxSpawnPosH + MinSpawnPosH + 1)+MinSpawnPosH;
-EnemPosW[Enems] = rand() % (MaxSpawnPosW + MinSpawnPosW + 1) + MinSpawnPosW;
-
-}
-}
-
+    for(int i = 0; i < EnemyCount; i++)
+    {
+        if (EnemPosW[i] <= 0)
+        {
+            EnemPosH[i] = (rand() % (MaxSpawnPosH - MinSpawnPosH + 1)) + MinSpawnPosH;
+            EnemPosW[i] = (rand() % (MaxSpawnPosW - MinSpawnPosW + 1)) + MinSpawnPosW;
+            move_sprite(TileLocation + i, EnemPosW[i], EnemPosH[i]);
+        }
+    }
 }
 
 void CheckColl(void)
 {
-for(int Enem = 0; Enem <= MaxEnemyCount; Enem++)
-{
-if (PlayerPosW < EnemPosW[Enem] + EnemSize &&
- PlayerPosW + PlayerSize > EnemPosW[Enem] &&
- PlayerPosH < EnemPosH[Enem] + EnemSize &&
- PlayerPosH + PlayerSize > EnemPosH[Enem])
-{	
-	while (GameOver() != 1)
-	{
-		EnemSpeed = 2;
-		GameOver ();
-		gotoxy(0,0);
-		printf("               ");
-	}
-}
-if (BullActive == true && BulletPosW <= EnemPosW[Enem] + EnemSize &&
- BulletPosW + BulletSize >= EnemPosW[Enem] &&
- BulletPosH <= EnemPosH[Enem] + EnemSize &&
- BulletPosH + BulletSize >= EnemPosH[Enem])
-{
- BullActive = false; // <-- WICHTIG: Schuss wieder freigeben!
- BulletPosW = 0;
- EnemPosH[Enem] = (rand() % (MaxSpawnPosH - MinSpawnPosH + 1)) + MinSpawnPosH;
- EnemPosW[Enem] = (rand() % (MaxSpawnPosW - MinSpawnPosW + 1)) + MinSpawnPosW;
- if(EnemyCount < MaxEnemyCount)
- {
- 	 EnemyCount++;
- }
+    for(int i = 0; i < EnemyCount; i++)
+    {
+        // 1. Spieler vs. Gegner
+        if (PlayerPosW < EnemPosW[i] + EnemSize &&
+            PlayerPosW + PlayerSize > EnemPosW[i] &&
+            PlayerPosH < EnemPosH[i] + EnemSize &&
+            PlayerPosH + PlayerSize > EnemPosH[i] && CollectedInvince == false)
+        {
+            while (GameOver() != 1)
+            {
+                EnemSpeed = 2;
+                wait_vbl_done();
+            }
+            gotoxy(1, 1);
+            printf("                 ");
+            return; // Schleife nach Game Over sofort sauber verlassen
+        }
 
- hit++;
- hitcounter++;
-}
-}
+        // 2. Bullet vs. Gegner
+        if (BullActive == true &&
+            BulletPosW < EnemPosW[i] + EnemSize &&
+            BulletPosW + BulletSize > EnemPosW[i] &&
+            BulletPosH < EnemPosH[i] + EnemSize &&
+            BulletPosH + BulletSize > EnemPosH[i])
+        {
+            BullActive = false;
+            BulletPosW = 0;
+            move_sprite(BulletTile, 0, 0); // Bullet sofort vom Bildschirm nehmen
+
+            EnemPosH[i] = (rand() % (MaxSpawnPosH - MinSpawnPosH + 1)) + MinSpawnPosH;
+            EnemPosW[i] = (rand() % (MaxSpawnPosW - MinSpawnPosW + 1)) + MinSpawnPosW;
+            move_sprite(TileLocation + i, EnemPosW[i], EnemPosH[i]);
+
+            hit++;
+            hitcounter++;
+        }
+        // If Collect Invince
+        if (PlayerPosW < InvincePosW + EnemSize &&
+                    PlayerPosW + PlayerSize > InvincePosW &&
+                    PlayerPosH < InvincePosH + EnemSize &&
+                    PlayerPosH + PlayerSize > InvincePosH)
+                    {
+						GetSpawnInvince();
+                    	move_sprite(InvinceTile , InvincePosW, InvincePosH);
+						InvinceCDown = CollectCooldown;
+						CollectedInvince = true;
+                    }
+    }
 }
 
 
@@ -220,87 +259,137 @@ void PlayerInput(void)
 int keys = joypad();
 if(keys & J_UP && PlayerPosH >= 16)
 {
-velocityY = -1;
+	velocityY = -1;
 }
 else if(keys & J_DOWN && PlayerPosH <= 144)
 {
-velocityY = 1;
+	velocityY = 1;
 }
 else 
 {
-velocityY = 0;
+	velocityY = 0;
 }
 
 if ((keys & J_B) &&(BullActive == false))
 {
-BulletPosH = PlayerPosH;
-BulletPosW = PlayerPosW;
-BullActive = true;
+	BulletPosH = PlayerPosH;
+	BulletPosW = PlayerPosW;
+	BullActive = true;
 }
 }
 
 
 void Shoot(void)
 {
-if(BullActive == true)
-{
-BulletPosW += BulletSpeed;
-move_sprite(BulletTile, BulletPosW, BulletPosH);
-if (BulletPosW >= 160)
-{
-BulletPosW = 0;
-BullActive = false;
-}
-}
-}
-
-
-void clearscene (void)
-{
-	for(int i = 0; i <= MaxEnemyCount; i++)
+	if(BullActive == true)
 	{
-		EnemPosH[i] = 0;
-		EnemPosW[i]	= 0;	
-		move_sprite(i, 0, 0);
+		BulletPosW += BulletSpeed;
+		move_sprite(BulletTile, BulletPosW, BulletPosH);
+			if (BulletPosW >= 160)
+			{
+			BulletPosW = 0;
+			BullActive = false;
+			}
 	}
+}
+
+
+void clearscene(void)
+{
+    for(int i = 0; i < MaxEnemyCount; i++)
+    {
+        EnemPosH[i] = 0;
+        EnemPosW[i] = 0;
+        move_sprite(TileLocation + i, 0, 0);
+    }
+    BullActive = false;
+    move_sprite(BulletTile, 0, 0);
+    move_sprite(PlayerTile, 0, 0);
+    move_sprite(InvinceTile, 0,0);
+    move_sprite(InvinceEffectTile, 0,0);
 }
 
 void setscene(void)
 {
-GetSpawn();
- PlayerPosH = 60; 
- PlayerPosW = 20;
- 
+	GetSpawn();
+ 	PlayerPosH = 60; 
+ 	PlayerPosW = 20;
+ 	GetSpawnInvince();
 }
 
-int GameOver (void)
+int GameOver(void)
 {
-int keys = joypad();
-clearscene();
-hit = 000;
-hitcounter = 0;
-EnemyCount = EnemSpawnCount;
-gotoxy(5,10);
-printf("Game Over\nPress A To Restart");
-if(keys & J_A)
-{
-gotoxy(5,10);
-printf("          \n                   ");
-PlayerPosH = 60; 
-PlayerPosW = 20;
-return 1;
-}
-
-return 0;
+	int keys = joypad();
+	clearscene();
+	hit = 000;
+	hitcounter = 0;
+	EnemyCount = EnemSpawnCount;
+	gotoxy(6,10);
+	printf("Game Over\n Press A To Restart");
+		if(keys & J_A)
+		{
+			gotoxy(5,10);
+			printf("          \n                   ");
+			PlayerPosH = 60; 
+			PlayerPosW = 20;
+			GetSpawnInvince();
+			move_sprite(InvinceTile,InvincePosW, InvincePosH);
+			return 1;
+		}
+	return 0;
 }
 
 
 void SpeedUplvlone(void)
 {
-int nextSpeed = 20;
-	if(hitcounter >= nextSpeed)
-	{
-		EnemSpeed++;
-		hitcounter = 0;
-	}
+	int nextSpeed = 20;
+		if(hitcounter >= nextSpeed)
+		{
+			EnemSpeed++;
+			hitcounter = 0;
+		}
+}
+
+
+void Collection(void)
+{
+
+InvinceCDown--;
+if(CollectedInvince == true)
+{
+	InvinceCool--;
+	gotoxy(1,2);
+	printf("Inv:%d", InvinceCool);
+	InvincePosW = PlayerPosW;
+	InvincePosH = PlayerPosH;
+	move_sprite(InvinceEffectTile,InvincePosW, InvincePosH);
+}
+if(InvinceCDown <= 0)
+{	
+	InvincePosW--;
+	move_sprite(InvinceTile,InvincePosW, InvincePosH);
+}
+if(InvincePosW <= 0)
+{
+	InvinceCDown = CollectCooldown;
+	GetSpawnInvince();
+	move_sprite(InvinceTile,InvincePosW, InvincePosH);
+}
+if(InvinceCool <= 0 && CollectedInvince == true)
+{
+	CollectedInvince = false;
+	InvinceCool = 300;
+	InvinceCDown = CollectCooldown;
+	GetSpawnInvince();
+	move_sprite(InvinceTile,InvincePosW, InvincePosH);
+	move_sprite(InvinceEffectTile,0, 0);	
+	gotoxy(1,2);
+	printf("         ");
+}
+}
+
+void GetSpawnInvince(void)
+{
+	InvincePosH = (rand() % (MaxSpawnPosH - MinSpawnPosH + 1)) + MinSpawnPosH;
+	InvincePosW = (rand() % (MaxSpawnPosW - MinSpawnPosW + 1)) + MinSpawnPosW;
 }
