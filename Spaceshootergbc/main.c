@@ -46,6 +46,13 @@ unsigned char InvinceFX[] =
   0xF7,0x00,0x89,0x00,0x42,0x00,0x81,0x00,
   0x81,0x00,0x83,0x00,0xA1,0x00,0xDF,0x00
 };
+
+unsigned char bomb[] =
+{
+  0x31,0x31,0x4B,0x7B,0xB5,0xCF,0xC1,0xBF,
+  0x85,0xFB,0x87,0xFD,0x4B,0x7B,0x31,0x31
+};
+
 // Var For TileLoops
 int TileLocation = 4;
 
@@ -56,9 +63,10 @@ int BulletTile = 1;
 int InvinceTile = 3;
 int InvinceEffectTile = 0;
 
+int BombTile = 22;
 int TestingTile = 2;
 
-int TileAmount = 6;
+int TileAmount = 23;
 // Var Vor PlayerPos
 int PlayerPosH = 60; 
 int PlayerPosW = 20;
@@ -72,8 +80,12 @@ int BulletPosW = 0;
 int BulletSpeed = 15;
 int BulletSize = 8;
 bool BullActive = false;
-//Vars For EnemyPos
-
+//Vars For Bomb
+int BombPosH = 0;
+int BombPosW = 0;
+int BombSize = 8;
+int BombCool = 150;
+bool CollectedBomb = false;
 
 int TestingPosH = 0;
 int TestingPosW = 0;
@@ -99,7 +111,7 @@ int hitcounter = 0;
 
 
 // Var Collect
-int CollectCooldown = 760;  // Per Frame
+int CollectCooldown = 600;  // Per Frame
 int InvincePosW = 160;
 int InvincePosH = 0;
 int InvinceFXPosW = 0;
@@ -108,6 +120,7 @@ int InvinceCool = 300;
 
 bool CollectedInvince = false;
 int InvinceCDown = 0;
+int BombCDown = 0;
 //Helper 
 void init_scene(void);
 void MoveEnem(void);
@@ -120,12 +133,14 @@ int GameOver (void);
 void SpeedUplvlone(void);
 //POWERUP
 void GetSpawnInvince (void);
+void GetSpawnBomb(void);
 void Collection(void);
 //SFX
 void play_explosion(void);
 void play_death(void);
 void play_collect(void);
 void play_pew(void);
+
 
 void main (void)
 {
@@ -171,10 +186,13 @@ void init_scene(void)
 	set_sprite_tile(BulletTile, BulletTile);
 	set_sprite_data(TestingTile, 1, Testing);	
 	set_sprite_tile(TestingTile, TestingTile);
-	set_sprite_data(InvinceTile, 1, Invince);	// To Be Changed When Tile Desinged 
+	set_sprite_data(InvinceTile, 1, Invince);
 	set_sprite_tile(InvinceTile, InvinceTile);
-	set_sprite_data(InvinceEffectTile, 1, InvinceFX);	// To Be Changed When Tile Desinged 
+	set_sprite_data(InvinceEffectTile, 1, InvinceFX);
 	set_sprite_tile(InvinceEffectTile, InvinceEffectTile);
+	set_sprite_data(BombTile, 1, bomb);	
+	set_sprite_tile(BombTile, BombTile);
+	
 	move_sprite(BulletTile, 0, 0);
 	move_sprite(TestingTile , TestingPosW, TestingPosH);
 	move_sprite(PlayerTile, PlayerPosW, PlayerPosH);
@@ -185,7 +203,9 @@ void init_scene(void)
 		set_sprite_tile(i, i);
 		}
 		InvinceCDown = CollectCooldown;
+		BombCDown = CollectCooldown % 2;
 		GetSpawnInvince();
+		GetSpawnBomb();
 	}
 
 void MoveEnem(void)
@@ -264,6 +284,17 @@ void CheckColl(void)
 						CollectedInvince = true;
 						play_collect();
                     }
+        if (!CollectedBomb && PlayerPosW < BombPosW + BombSize &&
+                    PlayerPosW + PlayerSize > BombPosW &&
+                    PlayerPosH < BombPosH + BombSize &&
+                    PlayerPosH + PlayerSize > BombPosH)
+                    {
+						GetSpawnInvince();
+                    	move_sprite(BombTile , BombPosW, BombPosH);
+						BombCDown = CollectCooldown % 2;
+						CollectedBomb = true;
+						play_death();
+                    }
     }
 }
 
@@ -284,7 +315,7 @@ else
 	velocityY = 0;
 }
 
-if ((keys & J_B) &&(BullActive == false))
+if ((keys & J_B) &&(BullActive == false) && (CollectedBomb == false))
 {
 	BulletPosH = PlayerPosH;
 	BulletPosW = PlayerPosW;
@@ -296,7 +327,8 @@ if ((keys & J_B) &&(BullActive == false))
 
 void Shoot(void)
 {
-	if(BullActive == true)
+
+	if(BullActive == true && CollectedBomb == false)
 	{
 		BulletPosW += BulletSpeed;
 		move_sprite(BulletTile, BulletPosW, BulletPosH);
@@ -322,6 +354,7 @@ void clearscene(void)
     move_sprite(PlayerTile, 0, 0);
     move_sprite(InvinceTile, 0,0);
     move_sprite(InvinceEffectTile, 0,0);
+    move_sprite(BombTile, 0,0);
 }
 
 void setscene(void)
@@ -330,6 +363,7 @@ void setscene(void)
  	PlayerPosH = 60; 
  	PlayerPosW = 20;
  	GetSpawnInvince();
+ 	GetSpawnBomb();
 }
 
 int GameOver(void)
@@ -357,7 +391,7 @@ int GameOver(void)
 
 void SpeedUplvlone(void)
 {
-	int nextSpeed = 20;
+	int nextSpeed = 25;
 		if(hitcounter >= nextSpeed)
 		{
 			EnemSpeed++;
@@ -368,8 +402,9 @@ void SpeedUplvlone(void)
 
 void Collection(void)
 {
-
+BombCDown--;
 InvinceCDown--;
+//Run Invince Checks
 if(CollectedInvince == true)
 {
 	InvinceCool--;
@@ -401,6 +436,38 @@ if(InvinceCool <= 0 && CollectedInvince == true)
 	gotoxy(1,2);
 	printf("         ");
 }
+
+// Run Bomb Checks 
+if(CollectedBomb == true)
+{
+	BombCool--;
+	gotoxy(1,2);
+	printf("Bmb:%d",BombCool);
+	BombPosW = 0;
+	BombPosH = 0;
+	move_sprite(BombTile,BombPosW, BombPosH);
+}
+if(BombCDown <= 0)
+{	
+	BombPosW--;
+	move_sprite(BombTile,BombPosW, BombPosH);
+}
+if(BombPosW <= 0)
+{
+	BombCDown = CollectCooldown;
+	GetSpawnBomb();
+	move_sprite(BombTile,BombPosW, BombPosH);
+}
+if(BombCool <= 0 && CollectedBomb == true)
+{
+	CollectedBomb = false;
+	BombCool = 300;
+	BombCDown = CollectCooldown % 2;
+	GetSpawnBomb();
+	move_sprite(BombTile,BombPosW, BombPosH);
+	gotoxy(1,2);
+	printf("         ");
+}
 }
 
 void GetSpawnInvince(void)
@@ -408,6 +475,13 @@ void GetSpawnInvince(void)
 	InvincePosH = (rand() % (MaxSpawnPosH - MinSpawnPosH + 1)) + MinSpawnPosH;
 	InvincePosW = (rand() % (MaxSpawnPosW - MinSpawnPosW + 1)) + MinSpawnPosW;
 }
+
+void GetSpawnBomb(void)
+{
+	BombPosH = (rand() % (MaxSpawnPosH - MinSpawnPosH + 1)) + MinSpawnPosH;
+	BombPosW = (rand() % (MaxSpawnPosW - MinSpawnPosW + 1)) + MinSpawnPosW;
+}
+
 
 
 // SFX
