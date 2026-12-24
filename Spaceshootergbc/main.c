@@ -6,6 +6,8 @@
 #include <time.h>
 #include <stdbool.h>
 #include <gb/cgb.h>
+#include "hUGEDriver.h"
+
 
 // Palette 0 für den Spieler (Farbe 0 = transparent)
 const palette_color_t PlayerPalette[] = {
@@ -21,6 +23,9 @@ const palette_color_t EnemyPalette[] = {
 	RGB_DARKBLUE,
 	RGB(0,0,20)
 };
+
+extern const hUGESong_t song;
+
 
 // Define BG Pallet
 const palette_color_t Bkgpalette[] = {
@@ -174,7 +179,11 @@ void main (void)
 	NR52_REG = 0x80; // is 1000 0000 in binary and turns on sound
 	NR51_REG = 0xFF; // is 1111 1111 in binary, select which chanels we want to use in this case all of them. One bit for the L one bit for the R of all four channels
 	NR50_REG = 0x77; // sets the volume for both left and right channel just set to max 0x77
-
+    // 2. Musik-Interrupt registrieren & Song starten
+    __critical {
+        hUGE_init(&song);
+        add_VBL(hUGE_dosound);
+    }
 	init_scene();
 	EnemyCount = EnemSpawnCount;
 	TileAmount += EnemyCount;
