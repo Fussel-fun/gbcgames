@@ -9,9 +9,14 @@
 #include "hUGEDriver.h"
 
 
+
+
+#define EnemSpawnCount 4
+#define MaxEnemyCount 15
+
 // Palette 0 für den Spieler (Farbe 0 = transparent)
 const palette_color_t PlayerPalette[] = {
-    0,                  // Index 0: Transparent
+    RGB_YELLOW,                  // Index 0: Transparent
     RGB_YELLOW,          // Index 1
     RGB_BLUE,           // Index 2
     RGB_DARKBLUE        // Index 3
@@ -24,6 +29,13 @@ const palette_color_t EnemyPalette[] = {
 	RGB(0,0,20)
 };
 
+const palette_color_t ExplosionPalette[] = {
+	RGB_RED,
+	RGB_YELLOW,
+	RGB_ORANGE,
+	RGB_DARKRED
+};
+
 extern const hUGESong_t song;
 
 
@@ -34,9 +46,6 @@ const palette_color_t Bkgpalette[] = {
 	RGB_DARKGRAY,  // Index 2 SCHATTEN 
 	RGB_WHITE      // Index 3 TEXTCOLOR
 };
-
-#define EnemSpawnCount 4
-#define MaxEnemyCount 15
 
 unsigned char Testing[] =
 {
@@ -81,20 +90,27 @@ unsigned char bomb[] =
   0x85,0xFB,0x87,0xFD,0x4B,0x7B,0x31,0x31
 };
 
-// Var For TileLoops
-int TileLocation = 4;
+unsigned char Explosion[] =
+{
+  0x55,0xFF,0xAE,0xAB,0x41,0xC1,0xC2,0x83,
+  0x43,0xC1,0x82,0x83,0x75,0xD5,0xAA,0xFF
+};
 
-int PlayerTile = 21;
+// Var For TileLoops
+int TileLocation = 5;
+
+int PlayerTile = 23;
 
 int BulletTile = 1;
 
 int InvinceTile = 3;
 int InvinceEffectTile = 0;
 
+int ExplosionTile = 4;
 int BombTile = 22;
 int TestingTile = 2;
 
-int TileAmount = 23;
+int TileAmount = 24;
 // Var Vor PlayerPos
 int PlayerPosH = 60; 
 int PlayerPosW = 20;
@@ -179,11 +195,12 @@ void main (void)
 	NR52_REG = 0x80; // is 1000 0000 in binary and turns on sound
 	NR51_REG = 0xFF; // is 1111 1111 in binary, select which chanels we want to use in this case all of them. One bit for the L one bit for the R of all four channels
 	NR50_REG = 0x77; // sets the volume for both left and right channel just set to max 0x77
-    // 2. Musik-Interrupt registrieren & Song starten
+
     __critical {
         hUGE_init(&song);
         add_VBL(hUGE_dosound);
     }
+
 	init_scene();
 	EnemyCount = EnemSpawnCount;
 	TileAmount += EnemyCount;
@@ -216,9 +233,15 @@ void init_scene(void)
 	set_sprite_palette(0, 1, PlayerPalette); // Palette 0 setzen
 	set_sprite_prop(PlayerTile, 0);          // nutzt Palette 0
 	//Set Enmy Tiles 
-	set_sprite_palette(1, 1, EnemyPalette);
+
+	set_sprite_palette(2, 1, EnemyPalette);
+
+	set_sprite_palette(1,1, ExplosionPalette);
+	set_sprite_prop(ExplosionTile, 1);
 	// Set BG Tile 
 	set_bkg_palette(0, 1,Bkgpalette);
+	
+
 	// Set Sprite data 
 	set_sprite_data(PlayerTile,1, player);	
 	set_sprite_tile(PlayerTile, PlayerTile);
@@ -232,7 +255,10 @@ void init_scene(void)
 	set_sprite_tile(InvinceEffectTile, InvinceEffectTile);
 	set_sprite_data(BombTile, 1, bomb);	
 	set_sprite_tile(BombTile, BombTile);
+	set_sprite_data(ExplosionTile, 1, Explosion);	
+	set_sprite_tile(ExplosionTile, ExplosionTile);
 	
+	move_sprite(ExplosionTile, 0,0);
 	move_sprite(BulletTile, 0, 0);
 	move_sprite(TestingTile , TestingPosW, TestingPosH);
 	move_sprite(PlayerTile, PlayerPosW, PlayerPosH);
@@ -241,7 +267,7 @@ void init_scene(void)
 		{
 		set_sprite_data(i, 1, Enemy);
 		set_sprite_tile(i, i);
-		set_sprite_prop(i, 1);
+		set_sprite_prop(i, 2);
 		}
 		InvinceCDown = CollectCooldown;
 		BombCDown = CollectCooldown % 2;
@@ -283,6 +309,9 @@ void CheckColl(void)
             PlayerPosH < EnemPosH[i] + EnemSize &&
             PlayerPosH + PlayerSize > EnemPosH[i] && CollectedInvince == false)
         {
+        move_sprite(ExplosionTile, PlayerPosW, PlayerPosH);
+        delay(200);
+        move_sprite(ExplosionTile, 0,0);
         	play_death();
             while (GameOver() != 1)
             {
@@ -305,7 +334,9 @@ void CheckColl(void)
             BullActive = false;
             BulletPosW = 0;
             move_sprite(BulletTile, 0, 0); // Bullet sofort vom Bildschirm nehmen
-
+			move_sprite(ExplosionTile, EnemPosW[i], EnemPosH[i]);
+			delay(60);
+			move_sprite(ExplosionTile, 0,0);
             EnemPosH[i] = (rand() % (MaxSpawnPosH - MinSpawnPosH + 1)) + MinSpawnPosH;
             EnemPosW[i] = (rand() % (MaxSpawnPosW - MinSpawnPosW + 1)) + MinSpawnPosW;
             move_sprite(TileLocation + i, EnemPosW[i], EnemPosH[i]);
