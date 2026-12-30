@@ -150,8 +150,12 @@ int MaxSpawnPosW = 180;
 int MinSpawnPosW = 168;
 
 // Var For Score
-int hit = 000;
+int score = 000;
+int scorecount = 10;
+int framecounter = 0;
+int timescore = 0;
 int hitcounter = 0;
+int hscore = 0;
 
 
 // Var Collect
@@ -218,7 +222,8 @@ void main (void)
 		CheckColl();
 		// Print Scores
 		gotoxy(1,1);
-		printf("Hits: %d", hit);
+		printf("Score: %d", score);
+		framecounter++;
 		wait_vbl_done();
 		}	
 }
@@ -341,7 +346,7 @@ void CheckColl(void)
             EnemPosW[i] = (rand() % (MaxSpawnPosW - MinSpawnPosW + 1)) + MinSpawnPosW;
             move_sprite(TileLocation + i, EnemPosW[i], EnemPosH[i]);
 			
-            hit++;
+            score += scorecount;
             hitcounter++;
         }
         // If Collect Invince
@@ -442,19 +447,25 @@ int GameOver(void)
 {
 	int keys = joypad();
 	clearscene();
-	hit = 000;
+	if(score >= hscore)
+	{
+		hscore = score;
+	}
+	score = 000;
 	hitcounter = 0;
 	EnemyCount = EnemSpawnCount;
 	CollectedInvince = false;
 	CollectedBomb = false;
 	gotoxy(6,10);
 	printf("Game Over\n Press A To Restart");
-	gotoxy(1,2);
-	printf("        ");
+	gotoxy(6,9);
+	printf("Best: %d", hscore);
 		if(keys & J_A)
 		{
 			gotoxy(5,10);
 			printf("          \n                   ");
+			gotoxy(6,9);
+			printf("            ");
 			PlayerPosH = 60; 
 			PlayerPosW = 20;
 			GetSpawnInvince();
